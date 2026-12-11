@@ -1,0 +1,12 @@
+import { Global, Module } from '@nestjs/common';
+import { AuditoriaController } from './auditoria.controller';
+import { AuditoriaRepository } from './auditoria.repository';
+import { AuditoriaService } from './auditoria.service';
+
+@Global()
+@Module({
+  controllers: [AuditoriaController],
+  providers: [AuditoriaRepository, AuditoriaService],
+  exports: [AuditoriaService],
+})
+export class AuditoriaModule {}
