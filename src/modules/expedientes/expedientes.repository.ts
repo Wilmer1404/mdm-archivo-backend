@@ -237,9 +237,18 @@ export class ExpedientesRepository {
     }
 
     if (query.departamentoId !== undefined) {
+      const hijosActivos = await this.prisma.departamento.findMany({
+        where: {
+          padreId: query.departamentoId,
+          activo: true,
+        },
+        select: { id: true },
+      });
+      const departamentoIds = [query.departamentoId, ...hijosActivos.map((hijo) => hijo.id)];
+
       filters.push({
         departamentos: {
-          some: { departamentoId: query.departamentoId },
+          some: { departamentoId: { in: departamentoIds } },
         },
       });
     }
