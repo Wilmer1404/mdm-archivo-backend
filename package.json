@@ -1,0 +1,62 @@
+{
+  "name": "mdm-archivo-backend",
+  "version": "0.1.0",
+  "description": "Backend unificado del Sistema de Gestión Documental y Archivo Digital - Municipalidad Distrital de Marcona (Ica)",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "nest build",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:debug": "nest start --debug --watch",
+    "start:prod": "node dist/main",
+    "start:worker": "node dist/worker",
+    "start:worker:dev": "tsx src/worker.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "prisma db seed",
+    "prisma:studio": "prisma studio",
+    "test:unit:ocr": "tsx --test test/ocr-extractors.unit.ts",
+    "test:e2e:sprint1": "tsx test/sprint1.e2e.ts",
+    "test:e2e:sprint2": "tsx test/sprint2.e2e.ts",
+    "test:e2e:sprint3": "tsx test/sprint3.e2e.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
+    "@nestjs/common": "^11.0.12",
+    "@nestjs/config": "^4.0.2",
+    "@nestjs/core": "^11.0.12",
+    "@nestjs/jwt": "^12.0.5",
+    "@nestjs/passport": "^12.0.2",
+    "@nestjs/platform-express": "^11.0.12",
+    "@nestjs/swagger": "^11.1.0",
+    "@nestjs/throttler": "^6.8.0",
+    "@prisma/client": "^6.6.0",
+    "argon2": "^0.43.0",
+    "bullmq": "^6.7.13",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "helmet": "^8.1.0",
+    "ioredis": "^6.1.1",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.6",
+    "@types/express": "^5.0.1",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.14.0",
+    "@types/passport-jwt": "^4.0.2",
+    "dotenv": "^16.5.0",
+    "prisma": "^6.6.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3"
+  }
+}
