@@ -22,10 +22,17 @@ interface TipoDocumentoSeed {
   requiereOcr: boolean;
 }
 
-interface DepartamentoHijoSeed {
+interface SubunidadSeed {
   sigla: string;
   nombre: string;
   descripcion: string;
+}
+
+interface OrganoNivel1Seed {
+  sigla: string;
+  nombre: string;
+  descripcion: string;
+  subunidades: readonly SubunidadSeed[];
 }
 
 const ROLES: readonly RoleSeed[] = [
@@ -156,41 +163,239 @@ const PERMISOS_POR_ROL: Record<string, readonly string[]> = {
   ],
 };
 
-const DEPARTAMENTOS_HIJOS_GM: readonly DepartamentoHijoSeed[] = [
+const ESTRUCTURA_ORGANICA_MARCONA: readonly OrganoNivel1Seed[] = [
+  {
+    sigla: 'ALC',
+    nombre: 'Alcaldía',
+    descripcion: 'Órgano ejecutivo de más alto nivel de la Municipalidad Distrital de Marcona.',
+    subunidades: [],
+  },
+  {
+    sigla: 'GM',
+    nombre: 'Gerencia Municipal',
+    descripcion: 'Órgano de dirección administrativa y operativa de la municipalidad.',
+    subunidades: [],
+  },
+  {
+    sigla: 'PP',
+    nombre: 'Procuraduría Pública',
+    descripcion: 'Órgano encargado de la defensa jurídica de los intereses y derechos municipales.',
+    subunidades: [],
+  },
+  {
+    sigla: 'OII',
+    nombre: 'Oficina de Integridad Institucional',
+    descripcion: 'Unidad orgánica encargada de la promoción de la ética pública, transparencia e integridad.',
+    subunidades: [],
+  },
+  {
+    sigla: 'OGACGD',
+    nombre: 'Oficina General de Atención al Ciudadano y Gestión Documentaria',
+    descripcion: 'Órgano de apoyo encargado de la atención ciudadana, trámite documentario, archivo e imagen institucional.',
+    subunidades: [
+      {
+        sigla: 'OTDA',
+        nombre: 'Oficina de Trámite Documentario y Archivo',
+        descripcion: 'Unidad orgánica responsable de la gestión documental, custodia y archivo institucional.',
+      },
+      {
+        sigla: 'MDP',
+        nombre: 'Mesa de Partes',
+        descripcion: 'Unidad encargada de la recepción, registro y derivación inicial de expedientes.',
+      },
+      {
+        sigla: 'II',
+        nombre: 'Imagen Institucional',
+        descripcion: 'Unidad responsable de la comunicación institucional, protocolo y relaciones públicas.',
+      },
+    ],
+  },
+  {
+    sigla: 'OGAJ',
+    nombre: 'Oficina General de Asesoría Jurídica',
+    descripcion: 'Órgano de asesoramiento legal y normativo de la Municipalidad Distrital de Marcona.',
+    subunidades: [],
+  },
   {
     sigla: 'OGA',
-    nombre: 'Gerencia de Administración y Finanzas',
-    descripcion: 'Órgano de apoyo encargado de la administración de recursos financieros, logísticos y humanos.',
+    nombre: 'Oficina General de Administración',
+    descripcion: 'Órgano de apoyo encargado de la administración financiera, logística, recursos humanos y TI.',
+    subunidades: [
+      {
+        sigla: 'ORH',
+        nombre: 'Oficina de Recursos Humanos',
+        descripcion: 'Unidad responsable de la gestión del talento humano, planillas y relaciones laborales.',
+      },
+      {
+        sigla: 'OACPSG',
+        nombre: 'Oficina de Abastecimiento, Control Patrimonial y Servicios Generales',
+        descripcion: 'Unidad encargada de contrataciones, logística, almacén, control patrimonial y servicios generales.',
+      },
+      {
+        sigla: 'OT',
+        nombre: 'Oficina de Tesorería',
+        descripcion: 'Unidad encargada de la administración de fondos, pagos y recaudación financiera.',
+      },
+      {
+        sigla: 'OC',
+        nombre: 'Oficina de Contabilidad',
+        descripcion: 'Unidad encargada del registro contable, estados financieros e integración presupuestal.',
+      },
+      {
+        sigla: 'OTI',
+        nombre: 'Oficina de Tecnología de la Información',
+        descripcion: 'Unidad orgánica responsable de la infraestructura tecnológica, redes y sistemas digitales.',
+      },
+    ],
   },
   {
-    sigla: 'GDU',
-    nombre: 'Gerencia de Desarrollo Urbano y Obras Públicas',
-    descripcion: 'Órgano de línea responsable del planeamiento urbano, catastro y ejecución de obras.',
+    sigla: 'OGPP',
+    nombre: 'Oficina General de Planeamiento y Presupuesto',
+    descripcion: 'Órgano de asesoramiento en planeamiento estratégico, presupuesto público e inversiones.',
+    subunidades: [
+      {
+        sigla: 'OPMGP',
+        nombre: 'Oficina de Presupuesto y Modernización de la Gestión Pública',
+        descripcion: 'Unidad responsable de la formulación presupuestal y modernización administrativa.',
+      },
+      {
+        sigla: 'OPMI',
+        nombre: 'Oficina de Programación Multianual de Inversiones',
+        descripcion: 'Unidad encargada de la programación y seguimiento de la cartera multianual de inversiones.',
+      },
+    ],
   },
   {
-    sigla: 'GRT',
-    nombre: 'Gerencia de Rentas y Tributación',
-    descripcion: 'Órgano de línea encargado de la administración tributaria y recaudación municipal.',
+    sigla: 'GAT',
+    nombre: 'Gerencia de Administración Tributaria',
+    descripcion: 'Órgano de línea responsable de la administración, recaudación y fiscalización tributaria.',
+    subunidades: [
+      {
+        sigla: 'SRROC',
+        nombre: 'Subgerencia de Registro, Recaudación y Orientación al Contribuyente',
+        descripcion: 'Subgerencia encargada del padrón de contribuyentes, recaudación y orientación tributaria.',
+      },
+      {
+        sigla: 'SFTA',
+        nombre: 'Subgerencia de Fiscalización Tributaria y Administrativa',
+        descripcion: 'Subgerencia encargada de las acciones de control y fiscalización tributaria y administrativa.',
+      },
+      {
+        sigla: 'SEC',
+        nombre: 'Subgerencia de Ejecución Coactiva',
+        descripcion: 'Subgerencia encargada de los procedimientos de cobranza y ejecución coactiva municipal.',
+      },
+    ],
   },
   {
-    sigla: 'GAJ',
-    nombre: 'Gerencia de Asesoría Jurídica',
-    descripcion: 'Órgano de asesoramiento legal y normativo de la municipalidad.',
+    sigla: 'GDE',
+    nombre: 'Gerencia de Desarrollo Económico',
+    descripcion: 'Órgano de línea encargado de promover el desarrollo económico local, comercio y pesca artesanal.',
+    subunidades: [
+      {
+        sigla: 'SLCT',
+        nombre: 'Subgerencia de Licencias, Comercialización y Turismo / Of. de Camal y Mercados',
+        descripcion: 'Subgerencia responsable de licencias de funcionamiento, comercio, turismo, camal y mercados.',
+      },
+      {
+        sigla: 'SAPAI',
+        nombre: 'Subgerencia de Apoyo a la Pesca Artesanal e Inversiones',
+        descripcion: 'Subgerencia encargada del fomento a la pesca artesanal y promoción de inversiones locales.',
+      },
+    ],
   },
   {
-    sigla: 'OTI',
-    nombre: 'Oficina de Tecnologías de la Información',
-    descripcion: 'Unidad orgánica responsable de la infraestructura tecnológica y sistemas digitales.',
+    sigla: 'GDTI',
+    nombre: 'Gerencia de Desarrollo Territorial e Infraestructura',
+    descripcion: 'Órgano de línea encargado del planeamiento urbano, catastro y ejecución de infraestructura.',
+    subunidades: [
+      {
+        sigla: 'SGOP',
+        nombre: 'Subgerencia de Obras Públicas',
+        descripcion: 'Subgerencia responsable de la ejecución, supervisión y liquidación de obras públicas.',
+      },
+      {
+        sigla: 'SGOPR',
+        nombre: 'Subgerencia de Obras Privadas',
+        descripcion: 'Subgerencia responsable de licencias de edificación, habilitaciones urbanas y control de obras privadas.',
+      },
+      {
+        sigla: 'SGPUC',
+        nombre: 'Subgerencia de Planeamiento Urbano y Catastro',
+        descripcion: 'Subgerencia responsable del ordenamiento territorial, zonificación y catastro urbano.',
+      },
+      {
+        sigla: 'SGFIP',
+        nombre: 'Subgerencia de Fomento a la Inversión Privada',
+        descripcion: 'Subgerencia encargada de promover alianzas y proyectos de inversión privada en el distrito.',
+      },
+      {
+        sigla: 'SGEP',
+        nombre: 'Subgerencia de Estudios y Proyectos',
+        descripcion: 'Subgerencia responsable de la formulación y evaluación de expedientes técnicos y proyectos.',
+      },
+    ],
   },
   {
-    sigla: 'ARC',
-    nombre: 'Archivo Central',
-    descripcion: 'Órgano encargado de la custodia, conservación y digitalización del acervo documental.',
+    sigla: 'GSMGA',
+    nombre: 'Gerencia de Servicios Municipales y Gestión Ambiental',
+    descripcion: 'Órgano de línea encargado de los servicios públicos locales, medio ambiente, seguridad y gestión del riesgo.',
+    subunidades: [
+      {
+        sigla: 'SRCC',
+        nombre: 'Subgerencia de Registro Civil - Cementerio',
+        descripcion: 'Subgerencia responsable de los registros civiles y la administración del cementerio municipal.',
+      },
+      {
+        sigla: 'SLPAV',
+        nombre: 'Subgerencia de Limpieza Pública, Áreas Verdes',
+        descripcion: 'Subgerencia encargada del servicio de limpieza pública, recojo de residuos y mantenimiento de áreas verdes.',
+      },
+      {
+        sigla: 'SGGA',
+        nombre: 'Subgerencia de Gestión Ambiental',
+        descripcion: 'Subgerencia responsable de la gestión, vigilancia y fiscalización ambiental distrital.',
+      },
+      {
+        sigla: 'SSTSV',
+        nombre: 'Subgerencia de Serenazgo, Tránsito y Seguridad Vial',
+        descripcion: 'Subgerencia encargada de la seguridad ciudadana, patrullaje, tránsito y seguridad vial.',
+      },
+      {
+        sigla: 'SGRD',
+        nombre: 'Subgerencia de Gestión de Riesgo y Desastres',
+        descripcion: 'Subgerencia responsable de Defensa Civil, inspecciones ITSE y gestión del riesgo de desastres.',
+      },
+    ],
   },
   {
-    sigla: 'DDC',
-    nombre: 'Defensa Civil',
-    descripcion: 'Unidad orgánica encargada de la gestión del riesgo de desastres e inspecciones técnicas.',
+    sigla: 'GDS',
+    nombre: 'Gerencia de Desarrollo Social',
+    descripcion: 'Órgano de línea encargado de los programas sociales, salud, cultura, deporte y participación ciudadana.',
+    subunidades: [
+      {
+        sigla: 'SSPS',
+        nombre: 'Subgerencia de Salud y Programas Sociales',
+        descripcion: 'Subgerencia responsable de la promoción de la salud y conducción de programas sociales municipales.',
+      },
+      {
+        sigla: 'SCDPC',
+        nombre: 'Subgerencia de Cultura, Deporte y Participación Ciudadana / Polideportivos',
+        descripcion: 'Subgerencia responsable de actividades culturales, deportivas, polideportivos y participación vecinal.',
+      },
+    ],
+  },
+  {
+    sigla: 'SEMSEEM',
+    nombre: 'SEMSEEM',
+    descripcion: 'Servicio Municipal de Servicios Eléctricos y Energéticos de Marcona.',
+    subunidades: [],
+  },
+  {
+    sigla: 'SEMAPAM',
+    nombre: 'SEMAPAM',
+    descripcion: 'Servicio Municipal de Agua Potable y Alcantarillado de Marcona.',
+    subunidades: [],
   },
 ];
 
@@ -281,66 +486,68 @@ async function main(): Promise<void> {
   }
   console.log(`✔ ${permisosMap.size} permisos sincronizados y matriz RBAC asignada a los 5 roles.`);
 
-  // 3. Estructura Orgánica Municipal (jerárquica)
-  const alc = await prisma.departamento.upsert({
-    where: { sigla: 'ALC' },
-    update: {
-      nombre: 'Alcaldía',
-      descripcion: 'Máximo órgano ejecutivo de la Municipalidad Distrital de Marcona.',
-      padreId: null,
-      activo: true,
-    },
-    create: {
-      sigla: 'ALC',
-      nombre: 'Alcaldía',
-      descripcion: 'Máximo órgano ejecutivo de la Municipalidad Distrital de Marcona.',
-      padreId: null,
-      activo: true,
-    },
-  });
+  // 3. Estructura Orgánica Municipal Oficial (42 unidades: 15 de nivel 1 + 27 subunidades)
+  const deptosMap = new Map<string, number>();
+  const siglasOficiales: string[] = [];
 
-  const gm = await prisma.departamento.upsert({
-    where: { sigla: 'GM' },
-    update: {
-      nombre: 'Gerencia Municipal',
-      descripcion: 'Órgano de dirección administrativa y operativa de la municipalidad.',
-      padreId: alc.id,
-      activo: true,
-    },
-    create: {
-      sigla: 'GM',
-      nombre: 'Gerencia Municipal',
-      descripcion: 'Órgano de dirección administrativa y operativa de la municipalidad.',
-      padreId: alc.id,
-      activo: true,
-    },
-  });
-
-  const deptosMap = new Map<string, number>([
-    [alc.sigla, alc.id],
-    [gm.sigla, gm.id],
-  ]);
-
-  for (const depto of DEPARTAMENTOS_HIJOS_GM) {
-    const record = await prisma.departamento.upsert({
-      where: { sigla: depto.sigla },
+  for (const organo of ESTRUCTURA_ORGANICA_MARCONA) {
+    const padre = await prisma.departamento.upsert({
+      where: { sigla: organo.sigla },
       update: {
-        nombre: depto.nombre,
-        descripcion: depto.descripcion,
-        padreId: gm.id,
+        nombre: organo.nombre,
+        descripcion: organo.descripcion,
+        padreId: null,
         activo: true,
       },
       create: {
-        sigla: depto.sigla,
-        nombre: depto.nombre,
-        descripcion: depto.descripcion,
-        padreId: gm.id,
+        sigla: organo.sigla,
+        nombre: organo.nombre,
+        descripcion: organo.descripcion,
+        padreId: null,
         activo: true,
       },
     });
-    deptosMap.set(record.sigla, record.id);
+    deptosMap.set(padre.sigla, padre.id);
+    siglasOficiales.push(padre.sigla);
+
+    for (const sub of organo.subunidades) {
+      const hija = await prisma.departamento.upsert({
+        where: { sigla: sub.sigla },
+        update: {
+          nombre: sub.nombre,
+          descripcion: sub.descripcion,
+          padreId: padre.id,
+          activo: true,
+        },
+        create: {
+          sigla: sub.sigla,
+          nombre: sub.nombre,
+          descripcion: sub.descripcion,
+          padreId: padre.id,
+          activo: true,
+        },
+      });
+      deptosMap.set(hija.sigla, hija.id);
+      siglasOficiales.push(hija.sigla);
+    }
   }
-  console.log(`✔ ${deptosMap.size} departamentos jerárquicos sincronizados.`);
+
+  // Desactivar lógicamente siglas antiguas fuera del directorio oficial sin romper FKs
+  const desactivados = await prisma.departamento.updateMany({
+    where: {
+      sigla: {
+        notIn: siglasOficiales,
+      },
+      activo: true,
+    },
+    data: {
+      activo: false,
+    },
+  });
+
+  console.log(
+    `✔ ${deptosMap.size} unidades orgánicas oficiales sincronizadas (15 órganos nivel 1 + 27 subunidades; ${desactivados.count} unidad(es) antigua(s) desactivada(s)).`,
+  );
 
   // 4. Tipos de documento base
   for (const tipo of TIPOS_DOCUMENTO) {
@@ -391,13 +598,13 @@ async function main(): Promise<void> {
   });
 
   const otiId = deptosMap.get('OTI');
-  const arcId = deptosMap.get('ARC');
+  const otdaId = deptosMap.get('OTDA');
 
-  if (!otiId || !arcId) {
-    throw new Error('No se encontraron los departamentos OTI y ARC para vincular al administrador.');
+  if (!otiId || !otdaId) {
+    throw new Error('No se encontraron los departamentos OTI y OTDA para vincular al administrador.');
   }
 
-  for (const departamentoId of [otiId, arcId]) {
+  for (const departamentoId of [otiId, otdaId]) {
     await prisma.usuarioDepartamento.upsert({
       where: {
         usuarioId_departamentoId: {
@@ -416,7 +623,7 @@ async function main(): Promise<void> {
     });
   }
 
-  console.log(`✔ Usuario administrador (${adminUser.correo}) vinculado como jefe de área en OTI y ARC.`);
+  console.log(`✔ Usuario administrador (${adminUser.correo}) vinculado como jefe de área en OTI y OTDA.`);
   console.log('Seed completado exitosamente.');
 }
 
