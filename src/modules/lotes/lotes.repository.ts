@@ -64,7 +64,15 @@ export class LotesRepository {
     }
 
     if (query.departamentoId !== undefined) {
-      where.departamentoId = query.departamentoId;
+      const hijosActivos = await this.prisma.departamento.findMany({
+        where: {
+          padreId: query.departamentoId,
+          activo: true,
+        },
+        select: { id: true },
+      });
+      const departamentoIds = [query.departamentoId, ...hijosActivos.map((hijo) => hijo.id)];
+      where.departamentoId = { in: departamentoIds };
     }
 
     if (query.estado !== undefined) {
