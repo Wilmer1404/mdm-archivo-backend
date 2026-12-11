@@ -1,0 +1,508 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+// ENUMS DEL DOMINIO MUNICIPAL
+// =============================================================================
+
+enum PlataformaToken {
+  WEB
+  ANDROID
+  IOS
+}
+
+enum TipoPersona {
+  NATURAL
+  JURIDICA
+  ENTIDAD
+}
+
+enum TipoDocumentoIdentidad {
+  DNI
+  RUC
+  CE
+  PASAPORTE
+}
+
+enum EstadoLote {
+  ABIERTO
+  EN_PROCESO
+  CERRADO
+  VERIFICADO
+}
+
+enum PrioridadExpediente {
+  BAJA
+  NORMAL
+  ALTA
+  URGENTE
+}
+
+enum EstadoExpediente {
+  REGISTRADO
+  EN_TRAMITE
+  OBSERVADO
+  APROBADO
+  ARCHIVADO
+  ANULADO
+}
+
+enum NivelConfidencialidad {
+  PUBLICO
+  INTERNO
+  RESERVADO
+  CONFIDENCIAL
+}
+
+enum EstadoIndexacion {
+  PENDIENTE
+  PROCESANDO
+  INDEXADO
+  ERROR
+  NO_APLICA
+}
+
+enum TipoVinculoDepartamento {
+  PROPIETARIO
+  ASIGNADO
+  COPIA
+  CONSULTA
+}
+
+enum NivelAccesoDocumento {
+  LECTURA
+  DESCARGA
+  EDICION
+}
+
+enum EstadoDerivacion {
+  ENVIADO
+  RECIBIDO
+  RECHAZADO
+}
+
+enum MetodoExtraccion {
+  TIKA_NATIVO
+  TESSERACT_OCR
+  HIBRIDO
+}
+
+enum EstadoColaIndexacion {
+  EN_COLA
+  PROCESANDO
+  COMPLETADO
+  FALLIDO
+  REINTENTANDO
+}
+
+// =============================================================================
+// MÓDULO 1 — SEGURIDAD, ROLES Y SESIONES (5 TABLAS)
+// =============================================================================
+
+model Role {
+  id          Int          @id @default(autoincrement())
+  codigo      String       @unique @db.VarChar(50)
+  nombre      String       @db.VarChar(100)
+  descripcion String?      @db.Text
+  activo      Boolean      @default(true)
+  creadoEn    DateTime     @default(now()) @map("creado_en")
+
+  permisos    RolPermiso[]
+  usuarios    Usuario[]
+
+  @@map("roles")
+}
+
+model Permiso {
+  id          Int          @id @default(autoincrement())
+  codigo      String       @unique @db.VarChar(80)
+  modulo      String       @db.VarChar(50)
+  descripcion String?      @db.Text
+
+  roles       RolPermiso[]
+
+  @@map("permisos")
+}
+
+model RolPermiso {
+  rolId     Int     @map("rol_id")
+  permisoId Int     @map("permiso_id")
+
+  rol       Role    @relation(fields: [rolId], references: [id], onDelete: Cascade)
+  permiso   Permiso @relation(fields: [permisoId], references: [id], onDelete: Cascade)
+
+  @@id([rolId, permisoId])
+  @@map("rol_permiso")
+}
+
+model Usuario {
+  id            String    @id @default(uuid()) @db.Uuid
+  rolId         Int       @map("rol_id")
+  dni           String    @unique @db.Char(8)
+  nombres       String    @db.VarChar(120)
+  apellidos     String    @db.VarChar(120)
+  correo        String    @unique @db.VarChar(150)
+  passwordHash  String    @map("password_hash") @db.VarChar(255)
+  cargo         String?   @db.VarChar(120)
+  activo        Boolean   @default(true)
+  ultimoAcceso  DateTime? @map("ultimo_acceso")
+  creadoEn      DateTime  @default(now()) @map("creado_en")
+  actualizadoEn DateTime  @updatedAt @map("actualizado_en")
+  deletedAt     DateTime? @map("deleted_at")
+
+  rol                              Role                     @relation(fields: [rolId], references: [id], onDelete: Restrict)
+  sesiones                         SesionToken[]
+  departamentos                    UsuarioDepartamento[]
+  lotesResponsable                 LoteDigitalizacion[]
+  expedientesRegistrados           Expediente[]             @relation("ExpedienteRegistradoPor")
+  expedientesActualizados          Expediente[]             @relation("ExpedienteActualizadoPor")
+  documentosSubidos                Documento[]
+  versionesSubidas                 DocumentoVersion[]
+  expedientesDepartamentosAsignados ExpedienteDepartamento[]
+  documentosDepartamentosAsignados DocumentoDepartamento[]
+  derivacionesEnviadas             ExpedienteDerivacion[]   @relation("DerivacionUsuarioEnvia")
+  derivacionesRecibidas            ExpedienteDerivacion[]   @relation("DerivacionUsuarioRecibe")
+  eventosAuditoria                 AuditoriaEvento[]
+
+  @@map("usuarios")
+}
+
+model SesionToken {
+  id               String          @id @default(uuid()) @db.Uuid
+  usuarioId        String          @map("usuario_id") @db.Uuid
+  refreshTokenHash String          @unique @map("refresh_token_hash") @db.VarChar(255)
+  plataforma       PlataformaToken
+  dispositivoInfo  String?         @map("dispositivo_info") @db.VarChar(255)
+  ipOrigen         String?         @map("ip_origen") @db.VarChar(45)
+  expiraEn         DateTime        @map("expira_en")
+  revocado         Boolean         @default(false)
+  creadoEn         DateTime        @default(now()) @map("creado_en")
+
+  usuario          Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("sesiones_tokens")
+}
+
+// =============================================================================
+// MÓDULO 2 — ESTRUCTURA ORGÁNICA MUNICIPAL (2 TABLAS)
+// =============================================================================
+
+model Departamento {
+  id          Int      @id @default(autoincrement())
+  padreId     Int?     @map("padre_id")
+  sigla       String   @unique @db.VarChar(20)
+  nombre      String   @db.VarChar(150)
+  descripcion String?  @db.Text
+  activo      Boolean  @default(true)
+  creadoEn    DateTime @default(now()) @map("creado_en")
+
+  padre               Departamento?            @relation("DepartamentoJerarquia", fields: [padreId], references: [id], onDelete: SetNull)
+  hijos               Departamento[]           @relation("DepartamentoJerarquia")
+  usuarios            UsuarioDepartamento[]
+  lotes               LoteDigitalizacion[]
+  expedientes         ExpedienteDepartamento[]
+  documentos          DocumentoDepartamento[]
+  derivacionesOrigen  ExpedienteDerivacion[]   @relation("DerivacionDeptoOrigen")
+  derivacionesDestino ExpedienteDerivacion[]   @relation("DerivacionDeptoDestino")
+  eventosAuditoria    AuditoriaEvento[]
+
+  @@map("departamentos")
+}
+
+model UsuarioDepartamento {
+  usuarioId      String   @map("usuario_id") @db.Uuid
+  departamentoId Int      @map("departamento_id")
+  esJefeArea     Boolean  @default(false) @map("es_jefe_area")
+  asignadoEn     DateTime @default(now()) @map("asignado_en")
+
+  usuario        Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  departamento   Departamento @relation(fields: [departamentoId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, departamentoId])
+  @@index([departamentoId], map: "idx_usuario_departamento_depto_id")
+  @@map("usuario_departamento")
+}
+
+// =============================================================================
+// MÓDULO 3 — CATÁLOGOS, ADMINISTRADOS Y DIGITALIZACIÓN HISTÓRICA (4 TABLAS)
+// =============================================================================
+
+model Administrado {
+  id                String                 @id @default(uuid()) @db.Uuid
+  tipoPersona       TipoPersona            @map("tipo_persona")
+  tipoDocumento     TipoDocumentoIdentidad @map("tipo_documento")
+  numeroDocumento   String                 @map("numero_documento") @db.VarChar(20)
+  nombreRazonSocial String                 @map("nombre_razon_social") @db.VarChar(250)
+  telefono          String?                @db.VarChar(30)
+  correo            String?                @db.VarChar(150)
+  direccion         String?                @db.VarChar(300)
+  creadoEn          DateTime               @default(now()) @map("creado_en")
+
+  expedientes       Expediente[]
+
+  @@unique([tipoDocumento, numeroDocumento])
+  @@map("administrados")
+}
+
+model TipoDocumento {
+  id          Int         @id @default(autoincrement())
+  codigo      String      @unique @db.VarChar(20)
+  nombre      String      @db.VarChar(120)
+  requiereOcr Boolean     @default(true) @map("requiere_ocr")
+  activo      Boolean     @default(true)
+
+  documentos  Documento[]
+
+  @@map("tipos_documento")
+}
+
+model Etiqueta {
+  id          Int                  @id @default(autoincrement())
+  nombre      String               @unique @db.VarChar(80)
+  colorHex    String               @default("#1E3A8A") @map("color_hex") @db.Char(7)
+
+  expedientes ExpedienteEtiqueta[]
+
+  @@map("etiquetas")
+}
+
+model LoteDigitalizacion {
+  id              String     @id @default(uuid()) @db.Uuid
+  codigoLote      String     @unique @map("codigo_lote") @db.VarChar(50)
+  anioDocumental  Int        @map("anio_documental") @db.SmallInt
+  departamentoId  Int?       @map("departamento_id")
+  ubicacionFisica String?    @map("ubicacion_fisica") @db.VarChar(255)
+  totalEstimado   Int        @default(0) @map("total_estimado")
+  totalProcesado  Int        @default(0) @map("total_procesado")
+  estado          EstadoLote @default(ABIERTO)
+  responsableId   String     @map("responsable_id") @db.Uuid
+  creadoEn        DateTime   @default(now()) @map("creado_en")
+  cerradoEn       DateTime?  @map("cerrado_en")
+
+  departamento    Departamento? @relation(fields: [departamentoId], references: [id], onDelete: SetNull)
+  responsable     Usuario       @relation(fields: [responsableId], references: [id], onDelete: Restrict)
+  expedientes     Expediente[]
+
+  @@map("lotes_digitalizacion")
+}
+
+// =============================================================================
+// MÓDULO 4 — NÚCLEO DOCUMENTAL Y VERSIONADO (4 TABLAS)
+// =============================================================================
+
+model Expediente {
+  id                    String                @id @default(uuid()) @db.Uuid
+  codigoExpediente      String                @unique @map("codigo_expediente") @db.VarChar(50)
+  anio                  Int                   @db.SmallInt
+  asunto                String                @db.VarChar(500)
+  descripcion           String?               @db.Text
+  administradoId        String?               @map("administrado_id") @db.Uuid
+  loteId                String?               @map("lote_id") @db.Uuid
+  prioridad             PrioridadExpediente   @default(NORMAL)
+  estado                EstadoExpediente      @default(REGISTRADO)
+  nivelConfidencialidad NivelConfidencialidad @default(INTERNO) @map("nivel_confidencialidad")
+  foliosTotales         Int                   @default(0) @map("folios_totales")
+  fechaDocumentoOrigen  DateTime?             @map("fecha_documento_origen") @db.Date
+  registradoPorId       String                @map("registrado_por_id") @db.Uuid
+  actualizadoPorId      String?               @map("actualizado_por_id") @db.Uuid
+  creadoEn              DateTime              @default(now()) @map("creado_en")
+  actualizadoEn         DateTime              @updatedAt @map("actualizado_en")
+  deletedAt             DateTime?             @map("deleted_at")
+
+  administrado          Administrado?            @relation(fields: [administradoId], references: [id], onDelete: SetNull)
+  lote                  LoteDigitalizacion?      @relation(fields: [loteId], references: [id], onDelete: SetNull)
+  registradoPor         Usuario                  @relation("ExpedienteRegistradoPor", fields: [registradoPorId], references: [id], onDelete: Restrict)
+  actualizadoPor        Usuario?                 @relation("ExpedienteActualizadoPor", fields: [actualizadoPorId], references: [id], onDelete: SetNull)
+  etiquetas             ExpedienteEtiqueta[]
+  documentos            Documento[]
+  departamentos         ExpedienteDepartamento[]
+  derivaciones          ExpedienteDerivacion[]
+
+  @@index([asunto(ops: raw("gin_trgm_ops"))], type: Gin, map: "idx_expedientes_asunto_trgm")
+  @@map("expedientes")
+}
+
+model ExpedienteEtiqueta {
+  expedienteId String     @map("expediente_id") @db.Uuid
+  etiquetaId   Int        @map("etiqueta_id")
+
+  expediente   Expediente @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  etiqueta     Etiqueta   @relation(fields: [etiquetaId], references: [id], onDelete: Cascade)
+
+  @@id([expedienteId, etiquetaId])
+  @@map("expediente_etiqueta")
+}
+
+model Documento {
+  id               String           @id @default(uuid()) @db.Uuid
+  expedienteId     String           @map("expediente_id") @db.Uuid
+  tipoDocumentoId  Int?             @map("tipo_documento_id")
+  numeroDocumento  String?          @map("numero_documento") @db.VarChar(80)
+  titulo           String           @db.VarChar(300)
+  nombreOriginal   String           @map("nombre_original") @db.VarChar(255)
+  extension        String           @db.VarChar(15)
+  mimeType         String           @map("mime_type") @db.VarChar(120)
+  tamanoBytes      BigInt           @map("tamano_bytes")
+  bucketMinio      String           @default("marcona-archivo") @map("bucket_minio") @db.VarChar(100)
+  objetoKeyMinio   String           @unique @map("objeto_key_minio") @db.VarChar(500)
+  hashSha256       String           @map("hash_sha256") @db.Char(64)
+  numeroPaginas    Int?             @map("numero_paginas")
+  versionActual    Int              @default(1) @map("version_actual") @db.SmallInt
+  estadoIndexacion EstadoIndexacion @default(PENDIENTE) @map("estado_indexacion")
+  fechaEmision     DateTime?        @map("fecha_emision") @db.Date
+  subidoPorId      String           @map("subido_por_id") @db.Uuid
+  creadoEn         DateTime         @default(now()) @map("creado_en")
+  actualizadoEn    DateTime         @updatedAt @map("actualizado_en")
+  deletedAt        DateTime?        @map("deleted_at")
+
+  expediente       Expediente              @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  tipoDocumento    TipoDocumento?          @relation(fields: [tipoDocumentoId], references: [id], onDelete: SetNull)
+  subidoPor        Usuario                 @relation(fields: [subidoPorId], references: [id], onDelete: Restrict)
+  versiones        DocumentoVersion[]
+  departamentos    DocumentoDepartamento[]
+  contenidoFts     DocumentoContenidoFts?
+  colaIndexacion   ColaIndexacion[]
+
+  @@unique([expedienteId, hashSha256])
+  @@index([titulo(ops: raw("gin_trgm_ops"))], type: Gin, map: "idx_documentos_titulo_trgm")
+  @@index([hashSha256], map: "idx_documentos_hash_sha256")
+  @@index([estadoIndexacion], map: "idx_documentos_estado_indexacion")
+  @@map("documentos")
+}
+
+model DocumentoVersion {
+  id             String   @id @default(uuid()) @db.Uuid
+  documentoId    String   @map("documento_id") @db.Uuid
+  numeroVersion  Int      @map("numero_version") @db.SmallInt
+  objetoKeyMinio String   @map("objeto_key_minio") @db.VarChar(500)
+  hashSha256     String   @map("hash_sha256") @db.Char(64)
+  tamanoBytes    BigInt   @map("tamano_bytes")
+  motivoCambio   String?  @map("motivo_cambio") @db.Text
+  subidoPorId    String   @map("subido_por_id") @db.Uuid
+  creadoEn       DateTime @default(now()) @map("creado_en")
+
+  documento      Documento @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+  subidoPor      Usuario   @relation(fields: [subidoPorId], references: [id], onDelete: Restrict)
+
+  @@unique([documentoId, numeroVersion])
+  @@map("documento_versiones")
+}
+
+// =============================================================================
+// MÓDULO 5 — FLUJO MULTIDEPARTAMENTAL Y DERIVACIONES (3 TABLAS)
+// =============================================================================
+
+model ExpedienteDepartamento {
+  expedienteId   String                  @map("expediente_id") @db.Uuid
+  departamentoId Int                     @map("departamento_id")
+  tipoVinculo    TipoVinculoDepartamento @map("tipo_vinculo")
+  puedeEditar    Boolean                 @default(false) @map("puede_editar")
+  asignadoPorId  String?                 @map("asignado_por_id") @db.Uuid
+  asignadoEn     DateTime                @default(now()) @map("asignado_en")
+
+  expediente     Expediente   @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  departamento   Departamento @relation(fields: [departamentoId], references: [id], onDelete: Cascade)
+  asignadoPor    Usuario?     @relation(fields: [asignadoPorId], references: [id], onDelete: SetNull)
+
+  @@id([expedienteId, departamentoId])
+  @@index([departamentoId], map: "idx_expediente_departamento_depto_id")
+  @@map("expediente_departamento")
+}
+
+model DocumentoDepartamento {
+  documentoId    String               @map("documento_id") @db.Uuid
+  departamentoId Int                  @map("departamento_id")
+  nivelAcceso    NivelAccesoDocumento @map("nivel_acceso")
+  asignadoPorId  String?              @map("asignado_por_id") @db.Uuid
+  asignadoEn     DateTime             @default(now()) @map("asignado_en")
+
+  documento      Documento    @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+  departamento   Departamento @relation(fields: [departamentoId], references: [id], onDelete: Cascade)
+  asignadoPor    Usuario?     @relation(fields: [asignadoPorId], references: [id], onDelete: SetNull)
+
+  @@id([documentoId, departamentoId])
+  @@index([departamentoId], map: "idx_documento_departamento_depto_id")
+  @@map("documento_departamento")
+}
+
+model ExpedienteDerivacion {
+  id                    String           @id @default(uuid()) @db.Uuid
+  expedienteId          String           @map("expediente_id") @db.Uuid
+  departamentoOrigenId  Int              @map("departamento_origen_id")
+  departamentoDestinoId Int              @map("departamento_destino_id")
+  usuarioEnviaId        String           @map("usuario_envia_id") @db.Uuid
+  usuarioRecibeId       String?          @map("usuario_recibe_id") @db.Uuid
+  observacion           String?          @db.Text
+  fechaEnvio            DateTime         @default(now()) @map("fecha_envio")
+  fechaRecepcion        DateTime?        @map("fecha_recepcion")
+  estado                EstadoDerivacion @default(ENVIADO)
+
+  expediente            Expediente   @relation(fields: [expedienteId], references: [id], onDelete: Cascade)
+  departamentoOrigen    Departamento @relation("DerivacionDeptoOrigen", fields: [departamentoOrigenId], references: [id], onDelete: Restrict)
+  departamentoDestino   Departamento @relation("DerivacionDeptoDestino", fields: [departamentoDestinoId], references: [id], onDelete: Restrict)
+  usuarioEnvia          Usuario      @relation("DerivacionUsuarioEnvia", fields: [usuarioEnviaId], references: [id], onDelete: Restrict)
+  usuarioRecibe         Usuario?     @relation("DerivacionUsuarioRecibe", fields: [usuarioRecibeId], references: [id], onDelete: SetNull)
+
+  @@map("expediente_derivaciones")
+}
+
+// =============================================================================
+// MÓDULO 6 — MOTOR FULL-TEXT (OCR), COLAS Y AUDITORÍA (3 TABLAS)
+// =============================================================================
+
+model DocumentoContenidoFts {
+  documentoId      String                    @id @map("documento_id") @db.Uuid
+  textoExtraido    String                    @default("") @map("texto_extraido") @db.Text
+  searchVector     Unsupported("tsvector")?  @map("search_vector")
+  metodoExtraccion MetodoExtraccion          @map("metodo_extraccion")
+  confianzaOcr     Decimal?                  @map("confianza_ocr") @db.Decimal(5, 2)
+  idiomaDetectado  String                    @default("spa") @map("idioma_detectado") @db.VarChar(15)
+  procesadoEn      DateTime                  @default(now()) @map("procesado_en")
+
+  documento        Documento                 @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+
+  @@index([searchVector], type: Gin, map: "idx_fts_search_vector")
+  @@map("documento_contenido_fts")
+}
+
+model ColaIndexacion {
+  id           String               @id @default(uuid()) @db.Uuid
+  documentoId  String               @map("documento_id") @db.Uuid
+  jobIdBullmq  String?              @map("job_id_bullmq") @db.VarChar(100)
+  estado       EstadoColaIndexacion @default(EN_COLA)
+  intentos     Int                  @default(0) @db.SmallInt
+  maxIntentos  Int                  @default(3) @map("max_intentos") @db.SmallInt
+  mensajeError String?              @map("mensaje_error") @db.Text
+  duracionMs   Int?                 @map("duracion_ms")
+  creadoEn     DateTime             @default(now()) @map("creado_en")
+  actualizadoEn DateTime            @updatedAt @map("actualizado_en")
+
+  documento    Documento            @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+
+  @@map("cola_indexacion")
+}
+
+model AuditoriaEvento {
+  id             BigInt        @id @default(autoincrement())
+  usuarioId      String?       @map("usuario_id") @db.Uuid
+  departamentoId Int?          @map("departamento_id")
+  accion         String        @db.VarChar(60)
+  entidadTipo    String        @map("entidad_tipo") @db.VarChar(50)
+  entidadId      String?       @map("entidad_id") @db.VarChar(64)
+  detalleJson    Json?         @map("detalle_json")
+  ipOrigen       String?       @map("ip_origen") @db.VarChar(45)
+  userAgent      String?       @map("user_agent") @db.VarChar(500)
+  creadoEn       DateTime      @default(now()) @map("creado_en")
+
+  usuario        Usuario?      @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  departamento   Departamento? @relation(fields: [departamentoId], references: [id], onDelete: SetNull)
+
+  @@index([creadoEn(sort: Desc)], map: "idx_auditoria_eventos_creado_en_desc")
+  @@map("auditoria_eventos")
+}
