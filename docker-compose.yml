@@ -1,0 +1,104 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mdm_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mdm_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mdm_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-mdm_archivo}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mdm_admin} -d ${POSTGRES_DB:-mdm_archivo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - mdm_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: mdm_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - mdm_net
+
+  minio:
+    # Nota: MinIO retiró minio/minio de Docker Hub; pgsty/minio es un drop-in mirror 100% compatible
+    image: pgsty/minio:latest
+    container_name: mdm_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_marcona_2026}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "mc ready local || curl -sf http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - mdm_net
+
+  minio-init:
+    image: pgsty/mc:latest
+    container_name: mdm_minio_init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_marcona_2026}
+      MINIO_BUCKET: ${MINIO_BUCKET:-marcona-archivo}
+    entrypoint: >
+      /bin/sh -c "
+      set -e;
+      until mc alias set local http://minio:9000 \"$${MINIO_ROOT_USER}\" \"$${MINIO_ROOT_PASSWORD}\"; do
+        echo 'Esperando a MinIO...';
+        sleep 2;
+      done;
+      mc mb --ignore-existing local/\"$${MINIO_BUCKET}\";
+      echo \"Bucket $${MINIO_BUCKET} listo en MinIO.\";
+      exit 0;
+      "
+    restart: "no"
+    networks:
+      - mdm_net
+
+  tika:
+    image: apache/tika:latest-full
+    container_name: mdm_tika
+    restart: unless-stopped
+    ports:
+      - "9998:9998"
+    networks:
+      - mdm_net
+
+volumes:
+  pg_data:
+  redis_data:
+  minio_data:
+
+networks:
+  mdm_net:
+    driver: bridge
